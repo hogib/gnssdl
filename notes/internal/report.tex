@@ -33,7 +33,7 @@
   country={T\"urkiye}}
 
   \begin{abstract}
-    This report describes a signal-loss audit of network filters for daily GNSS position time series on the Pacific Northwest network and reports its results on the validation years. Daily IGS20 solutions of the Nevada Geodetic Laboratory for 472 stations between $42.5^\circ$ and $49.5^\circ$N are reduced to residuals that keep each station's seasonal cycle and its earthquake offsets. Thirty-five filter configurations are audited: target-inclusive filters (network stack, sub-regional probabilistic PCA, robust weighted median), distance-excluded filters (the mean of every station beyond a radius $R$), leave-one-out filters over nearest neighbours, and learned filters, from a learned kernel to space--time attention networks trained with and without planted transients, each learned filter with three training seeds. Each is scored on the noise it removes, on its leave-one-out error on fixed masks, on the fraction it keeps of 711 planted Gaussian transients 10--100~km wide and on the spurious signal it creates outside them, and on three real signals without ground truth: the seasonal cycle, one coseismic offset and 10 slow-slip episodes. On the validation years (2020--2021) at $R = 0$, the far stack removes 26.8\% of the short-period scatter, has a mask error of 0.302 and keeps 0.985 and 0.774 of 25- and 100-km transients. The learned kernel over 256 neighbours has the lowest mask error, 0.292, and keeps 0.78 and 0.30. The attention networks trained with planted transients reach 0.297--0.304 and keep 0.92--0.95 and 0.61--0.66; trained without them, 0.296--0.303, 0.81--0.87 and 0.37--0.47. Across seeds, the mask error of a learned filter varies by at most 0.004 and its fraction kept of 100-km transients by up to 0.15. Every filter keeps 0.06--0.21 of the seasonal cycle, including the far stack at 400~km, which keeps every planted transient; about nine tenths of that cycle is shared by the whole network. Of the slow-slip displacement estimated against stations far from the tremor band, the far stack keeps 0.84, the filters over nearest neighbours 0.25--0.51 and the learned filters 0.36--0.55. Thirty-three of the 35 filters report the one real offset as larger than observed. Under the success criterion fixed on 12 November 2026 and given a minimum gain on 13 November (noise removed higher than the far stack's by at least 0.01 with a bootstrap interval excluding zero, and 100-km retention and spurious signal within 0.05 of it), no filter passes: eight combinations gain at least 0.01 in noise removed and all of them fail a signal condition. The test years have not been scored.
+    This report describes a signal-loss audit of network filters for daily GNSS position time series on the Pacific Northwest network and reports its results on the validation years. Daily IGS20 solutions of the Nevada Geodetic Laboratory for 472 stations between $42.5^\circ$ and $49.5^\circ$N are reduced to residuals that keep each station's seasonal cycle and its earthquake offsets. Thirty-five filter configurations are audited: target-inclusive filters (network stack, sub-regional probabilistic PCA, robust weighted median), distance-excluded filters (the mean of every station beyond a radius $R$), leave-one-out filters over nearest neighbours, and learned filters, from a learned kernel to space--time attention networks trained with and without planted transients, each learned filter with three training seeds. Each is scored on the noise it removes, on its leave-one-out error on fixed masks, on the fraction it keeps of 711 planted Gaussian transients 10--100~km wide and on the spurious signal it creates outside them, and on three real signals without ground truth: the seasonal cycle, one coseismic offset and 10 slow-slip episodes. On the validation years (2020--2021) at $R = 0$, the far stack removes 26.8\% of the short-period scatter, has a mask error of 0.302 and keeps 0.985 and 0.774 of 25- and 100-km transients. The learned kernel over 256 neighbours has the lowest mask error, 0.292, and keeps 0.78 and 0.30. The attention networks trained with planted transients reach 0.297--0.304 and keep 0.92--0.95 and 0.61--0.66; trained without them, 0.296--0.303, 0.81--0.87 and 0.37--0.47. Across seeds, the mask error of a learned filter varies by at most 0.004 and its fraction kept of 100-km transients by up to 0.15. Every filter keeps 0.06--0.21 of the seasonal cycle, including the far stack at 400~km, which keeps every planted transient; about nine tenths of that cycle is shared by the whole network. Of the slow-slip displacement estimated against stations far from the tremor band, the far stack keeps 0.84, the filters over nearest neighbours 0.25--0.51 and the learned filters 0.36--0.55. Thirty-three of the 35 filters report the one real offset as larger than observed. Under the success criterion fixed on 12 November 2026 and given a minimum gain on 13 November (noise removed higher than the far stack's by at least 0.01 with a bootstrap interval excluding zero, and 100-km retention and spurious signal within 0.05 of it), no filter passes at any radius or training seed: of 346 scored combinations of filter, seed and radius, eleven gain at least 0.01 in noise removed and all of them fail a signal condition. The test years have not been scored.
   \end{abstract}
 
   \begin{keyword}
@@ -42,7 +42,7 @@
 
 \end{frontmatter}
 
-\noindent\fbox{\parbox{0.97\textwidth}{\small Status of this document. This is an internal working report, kept as a reference while the study is developed. It replaces the report on the Californian network (14 October to 5 November 2026), whose numbers were produced with the seasonal cycle removed from the series and were declared superseded on 5 November 2026; that version remains in the repository history (commit \texttt{c4b0084}). This version describes the audit on the Pacific Northwest network as it was run on 5--7 November 2026, and reports the validation years (2020--2021) only. The test years (2022 onward) have not been scored or examined and no choice was made on them, although the screening steps of Section~\ref{sec:residuals} read their days; the method is not frozen: every number here is development evidence, and settings may still change. The text was drafted on 7 November 2026 by Claude Opus 5.5 (Anthropic) through Claude Code, at the author's request, from the repository and the results files on the computation machine. Every number was produced by \texttt{notes/internal/work/summary.py}, whose output is \texttt{notes/internal/work/summary.txt}. Sections 1--6 state what was done and what was measured. Section~\ref{sec:open} lists questions that the numbers raise; it does not interpret the results, which is left to the author. The figures of the Californian report are not reproduced; they have not been regenerated for this network. Revised on 12 November 2026 by Claude Fable 5.2 (Anthropic) through Claude Code, at the author's request: the slow-slip episode measure was redefined and scored again for every filter, the far stack was run at 10~km, bootstrap intervals, the author's success criterion and the neighbour rule were added (Sections~\ref{sec:measures}, \ref{sec:protocol}, \ref{sec:res-episodes}, \ref{sec:res-criterion} and~\ref{sec:res-neighbours}), and the open questions were updated. All other numbers are those of 7 November. Training of seeds 1 and 2 at every radius and the signal tests at every radius were started on 12 November and are not in this version. On 13 November the author added a minimum gain of 0.01 in noise removed to the success criterion; Sections~\ref{sec:protocol} and~\ref{sec:res-criterion} and Table~\ref{tab:criterion} were recomputed from the same results files.}}
+\noindent\fbox{\parbox{0.97\textwidth}{\small Status of this document. This is an internal working report, kept as a reference while the study is developed. It replaces the report on the Californian network (14 October to 5 November 2026), whose numbers were produced with the seasonal cycle removed from the series and were declared superseded on 5 November 2026; that version remains in the repository history (commit \texttt{c4b0084}). This version describes the audit on the Pacific Northwest network as it was run on 5--7 November 2026, and reports the validation years (2020--2021) only. The test years (2022 onward) have not been scored or examined and no choice was made on them, although the screening steps of Section~\ref{sec:residuals} read their days; the method is not frozen: every number here is development evidence, and settings may still change. The text was drafted on 7 November 2026 by Claude Opus 5.5 (Anthropic) through Claude Code, at the author's request, from the repository and the results files on the computation machine. Every number was produced by \texttt{notes/internal/work/summary.py}, whose output is \texttt{notes/internal/work/summary.txt}. Sections 1--6 state what was done and what was measured. Section~\ref{sec:open} lists questions that the numbers raise; it does not interpret the results, which is left to the author. The figures of the Californian report are not reproduced; they have not been regenerated for this network. Revised on 12 November 2026 by Claude Fable 5.2 (Anthropic) through Claude Code, at the author's request: the slow-slip episode measure was redefined and scored again for every filter, the far stack was run at 10~km, bootstrap intervals, the author's success criterion and the neighbour rule were added (Sections~\ref{sec:measures}, \ref{sec:protocol}, \ref{sec:res-episodes}, \ref{sec:res-criterion} and~\ref{sec:res-neighbours}), and the open questions were updated. All other numbers are those of 7 November. On 13 November the author added a minimum gain of 0.01 in noise removed to the success criterion; Sections~\ref{sec:protocol} and~\ref{sec:res-criterion} and Table~\ref{tab:criterion} were recomputed from the same results files. Revised on 15 November 2026 by Claude Fable 5.2, at the author's request: training seeds 1 and 2 of every learned filter at every radius, the planted transients of the reference filters with the new identifiers and the signal tests of the learned filters at every radius and seed were run from 12 to 15 November and are now included (Sections~\ref{sec:res-seeds}, \ref{sec:res-radius}, \ref{sec:res-seasonal}--\ref{sec:res-training} and~\ref{sec:res-criterion}; Tables~\ref{tab:radius-learned} and~\ref{tab:radius-learned-signal} are new). The numbers at $R = 0$ did not change, except three station counts in Table~\ref{tab:results} and three values of seasonal kept in Table~\ref{tab:results-real}, each by one in the last digit. The table rows are produced by \texttt{notes/internal/work/tables.py}.}}
 
 %% ===========================================================================
 \section{Introduction}
@@ -264,13 +264,13 @@ All design decisions, hyper-parameters and model choices are made on the validat
 
 Uncertainty is estimated by bootstrap (1,000 resamples, 95\% intervals). For noise removed and for the leave-one-out error, stations and 30-day blocks are resampled, the same resample for the two filters of a comparison; for retention and spurious signal the planted transients are resampled; for seasonal kept the stations. The sums that the noise bootstrap needs are saved per station and block when a filter is scored, and the intervals are computed from the saved results.
 
-The author fixed the following success criterion on 12 November 2026, replacing that of 5 November, which used the leave-one-out error and applied to learned filters only. A filter is reported as better than the far stack at $R = 0$ only if its noise removed is higher by at least 0.01 with a bootstrap interval that excludes zero, its retention of 100-km planted transients is not lower than the far stack's by more than 0.05, and its spurious signal for them is not higher by more than 0.05. A filter whose noise removed is higher in that sense and that fails a signal condition is reported as a noise gain bought with signal; a gain below 0.01 is reported as not better. The minimum gain was added by the author on 13 November 2026, after the validation results of Section~\ref{sec:res-criterion}: until then any gain with an interval excluding zero counted, the network mean with the target included passed by 0.002, and the three seeds of one filter fell on different verdicts. It is twice the largest spread of noise removed between the seeds of one filter (0.005, Table~\ref{tab:seeds}). The rule applies to every filter, the target-inclusive ones included. The best filter and its settings are the passing filter with the highest noise removed; passing filters whose difference from it has an interval including zero are reported as indistinguishable. Seasonal kept, the real offset and the slow-slip episodes are reported and are not part of the rule.
+The author fixed the following success criterion on 12 November 2026, replacing that of 5 November, which used the leave-one-out error and applied to learned filters only. A filter is reported as better than the far stack at $R = 0$ only if its noise removed is higher by at least 0.01 with a bootstrap interval that excludes zero, its retention of 100-km planted transients is not lower than the far stack's by more than 0.05, and its spurious signal for them is not higher by more than 0.05. A filter whose noise removed is higher in that sense and that fails a signal condition is reported as a noise gain bought with signal; a gain below 0.01 is reported as not better. The minimum gain was added by the author on 13 November 2026, after the validation results of Section~\ref{sec:res-criterion}: until then any gain with an interval excluding zero counted, the network mean with the target included passed by 0.002, and the three seeds of one filter fell on different verdicts. It is twice the largest spread of noise removed between the seeds of one filter at $R = 0$ (0.005, Table~\ref{tab:seeds}). The rule applies to every filter, the target-inclusive ones included. The best filter and its settings are the passing filter with the highest noise removed; passing filters whose difference from it has an interval including zero are reported as indistinguishable. Seasonal kept, the real offset and the slow-slip episodes are reported and are not part of the rule.
 
 A filter over the $N$ nearest stations reads up to $N$ of them, those beyond $R$ and within 300~km of it. A combination of $R$ and $N$ is flagged when more than half the scored stations have fewer than $N$; a station with fewer than four neighbours beyond $R$ is not scored at that radius, for any filter. On this network no station is excluded at any radius, and $N = 256$ is flagged at 0, 10, 200 and 400~km (Section~\ref{sec:res-neighbours}).
 
 From 12 November 2026 the software refuses to score the test years unless a freeze record names a version tag and the source code is unchanged since that tag.
 
-Until 12 November 2026 the identifiers of the planted transients were assigned in an order that depends on the exclusion radius of the filter, so the same identifier named different transients for different filters (the set of transients was the same). No result in this report pairs transients by identifier. The planted-transient results reported here were produced before that date; paired comparisons of retention between filters require them to be produced again.
+Until 12 November 2026 the identifiers of the planted transients were assigned in an order that depends on the exclusion radius of the filter, so the same identifier named different transients for different filters (the set of transients was the same). No result in this report pairs transients by identifier. The planted transients of every filter were produced again with the new identifiers between 12 and 15 November 2026, and the values at $R = 0$ did not change. Paired comparisons of retention between filters have not been computed.
 
 %% ===========================================================================
 \section{Filters}
@@ -354,7 +354,7 @@ The -aug versions are trained with planted fields. In half of the training sampl
 \subsection{Implementation and use of AI tools}
 \label{sec:ai}
 
-The \texttt{gnssdl} package, its tests (160 automated tests on 7 November 2026, including the leak checks), the design documents and the figure code were written by Claude Opus 5.5 (Anthropic) through Claude Code, under the author's direction, from 6 October 2026. The research questions, the design decisions and the choice of study area are the author's. The code is openly available at \url{https://github.com/hogib/gnssdl} under the MIT licence; per-model results, logs and checkpoints are kept in \texttt{data/runs/<model>/} on the computation machine (24 cores, one 32~GB GPU). The learned filters were trained and all signal tests run there in a queue of 300 jobs from 00:26 on 6 November to 02:22 on 7 November 2026, all of which ended without error. This report was drafted by the same tool from the repository and its results files.
+The \texttt{gnssdl} package, its tests (160 automated tests on 7 November 2026, including the leak checks), the design documents and the figure code were written by Claude Opus 5.5 (Anthropic) through Claude Code, under the author's direction, from 6 October 2026. The research questions, the design decisions and the choice of study area are the author's. The code is openly available at \url{https://github.com/hogib/gnssdl} under the MIT licence; per-model results, logs and checkpoints are kept in \texttt{data/runs/<model>/} on the computation machine (24 cores, one 32~GB GPU). The learned filters were trained and all signal tests run there in a queue of 300 jobs from 00:26 on 6 November to 02:22 on 7 November 2026, all of which ended without error. A second queue of 1,358 jobs ran from 19:59 on 12 November to 10:42 on 15 November 2026: training seeds 1 and 2 of every learned filter at every radius, the planted transients of the reference filters again, and the signal tests of the learned filters at every radius and seed. The machine restarted at 23:38 on 14 November and the queue was resumed at 00:06 on 15 November, skipping the finished jobs; every job ended without error. This report was drafted by the same tool from the repository and its results files.
 
 %% ===========================================================================
 \section{Results}
@@ -393,8 +393,8 @@ All results are from the validation years (2020--2021). Tables~\ref{tab:results}
     D1 (400 km) & 0.316 & 0.242 & 1.000 & 1.000 & 1.000 & 0.999 & 0.095 & 212 \\
     \multicolumn{9}{l}{\textit{Leave-one-out over nearest neighbours}} \\
     M1 & 0.320 & 0.251 & 0.877 & 0.471 & 0.130 & 0.025 & 0.088 & 36 \\
-    M1, 64 & 0.302 & 0.268 & 0.969 & 0.816 & 0.445 & 0.132 & 0.113 & 107 \\
-    M1, 256 & 0.297 & 0.276 & 0.980 & 0.878 & 0.609 & 0.260 & 0.110 & 223 \\
+    M1, 64 & 0.302 & 0.268 & 0.969 & 0.816 & 0.445 & 0.132 & 0.113 & 106 \\
+    M1, 256 & 0.297 & 0.276 & 0.980 & 0.878 & 0.609 & 0.260 & 0.110 & 222 \\
     M2 & 0.319 & 0.231 & 0.952 & 0.585 & 0.166 & 0.030 & 0.218 & 36 \\
     M3a & 0.323 & 0.240 & 0.929 & 0.635 & 0.320 & 0.204 & 0.105 & 36 \\
     M3b & 0.318 & 0.239 & 0.925 & 0.602 & 0.217 & 0.086 & 0.120 & 36 \\
@@ -402,7 +402,7 @@ All results are from the validation years (2020--2021). Tables~\ref{tab:results}
     M4b & 0.314 & 0.245 & 0.931 & 0.608 & 0.248 & 0.110 & 0.119 & 36 \\
     \multicolumn{9}{l}{\textit{Learned, mean of three seeds}} \\
     M3k & 0.313 & 0.258 & 0.881 & 0.528 & 0.155 & 0.034 & 0.105 & 36 \\
-    M3k, 256 & 0.292 & 0.284 & 0.927 & 0.777 & 0.567 & 0.304 & 0.108 & 223 \\
+    M3k, 256 & 0.292 & 0.284 & 0.927 & 0.777 & 0.567 & 0.304 & 0.108 & 222 \\
     M5 & 0.297 & 0.271 & 0.957 & 0.832 & 0.617 & 0.427 & 0.110 & 423 \\
     M5-aug & 0.300 & 0.268 & 0.989 & 0.933 & 0.813 & 0.661 & 0.095 & 423 \\
     m6r16 & 0.297 & 0.274 & 0.959 & 0.807 & 0.590 & 0.435 & 0.092 & 423 \\
@@ -457,10 +457,10 @@ All results are from the validation years (2020--2021). Tables~\ref{tab:results}
     M4a & 0.176 & 0.202 & 0.187 & 1.284 & 0.250 \\
     M4b & 0.135 & 0.214 & 0.189 & 1.323 & 0.434 \\
     \multicolumn{6}{l}{\textit{Learned, mean of three seeds}} \\
-    M3k & 0.089 & 0.118 & 0.117 & 1.308 & 0.361 \\
-    M3k, 256 & 0.102 & 0.124 & 0.132 & 1.343 & 0.512 \\
+    M3k & 0.089 & 0.119 & 0.117 & 1.308 & 0.361 \\
+    M3k, 256 & 0.101 & 0.124 & 0.132 & 1.343 & 0.512 \\
     M5 & 0.062 & 0.049 & 0.062 & 1.429 & 0.371 \\
-    M5-aug & 0.082 & 0.069 & 0.079 & 1.454 & 0.483 \\
+    M5-aug & 0.082 & 0.070 & 0.079 & 1.454 & 0.483 \\
     m6r16 & 0.074 & 0.123 & 0.118 & 1.422 & 0.478 \\
     m6r16-aug & 0.095 & 0.091 & 0.105 & 1.431 & 0.551 \\
     m6r64 & 0.079 & 0.087 & 0.096 & 1.462 & 0.439 \\
@@ -528,6 +528,8 @@ For the linear filters, retention does not depend on the amplitude of the transi
 
 Table~\ref{tab:seeds} gives the mean and the spread (largest minus smallest value) over seeds 0, 1 and 2 at $R = 0$. The spread of the mask error is at most 0.004 (median 0.002) on every mask, while the seed means of the learned filters span 0.292--0.313 on \texttt{scatter}. Noise removed varies by at most 0.005. The signal measures vary more: overall retention by up to 0.072, retention of 100-km transients by up to 0.149 (m6r256-aug: 0.699, 0.550 and 0.617), the largest spurious change by up to 0.072, seasonal kept by up to 0.094 (m6-aug: 0.050, 0.119 and 0.144) and episodes kept by up to 0.097 (M5). The difference between each attention network trained with planted transients and the same network trained without them, 0.11--0.17 in overall retention and 0.19--0.25 at 100~km (seed means), is larger than the seed spread of either. Among the attention networks trained without planted transients, the seed means of 100-km retention span 0.37--0.47, and among those trained with them 0.61--0.66, against seed spreads of up to 0.07 and 0.15.
 
+At the other radii, where Tables~\ref{tab:radius-learned} and~\ref{tab:radius-learned-signal} give the seed means, the spread of the mask error is at most 0.005 and that of noise removed at most 0.007. The largest spread of 100-km retention over the learned filters is 0.097, 0.079, 0.122, 0.069 and 0.025 at 10, 25, 50, 100 and 200~km, and zero to three decimals at 400~km. The largest spurious change varies by up to 0.104 (M5-aug at 400~km), seasonal kept by up to 0.103 (m6 at 10~km) and episodes kept by up to 0.186 (m6r256 at 200~km).
+
 \begin{table}[tbp]
   \centering
   \footnotesize
@@ -577,7 +579,9 @@ Table~\ref{tab:seeds} gives the mean and the spread (largest minus smallest valu
 \subsection{Exclusion radius}
 \label{sec:res-radius}
 
-Table~\ref{tab:radius} gives the mask error, noise removed, retention of 25- and 100-km transients and the largest spurious change of the far stack and the nearest-neighbour filters at every radius. As $R$ grows, the filters keep more planted signal, remove less noise and create larger spurious changes, with the exceptions noted below. The far stack keeps 0.774 of 100-km transients at $R = 0$, 0.832 at 100~km and 0.999 at 400~km, while its mask error rises from 0.302 to 0.304 and 0.316 and its noise removed falls from 26.8\% to 26.4\% and 24.2\%; at 600~km the error is 0.375. The filters over 16 neighbours keep 0.93--0.95 of 25-km transients at $R = 50$~km and 0.68--0.80 of 100-km transients at 200~km. M1 over 256 neighbours keeps less of 100-km transients at 50~km (0.315) than at 10 and 25~km (0.446 and 0.463), and its largest spurious change stays between 0.10 and 0.16 at every radius. The mask error of the learned filters at each radius (seed 0) is in Table~\ref{tab:radius-learned}; their signal tests were run at $R = 0$ and 25~km only. From 0 to 25~km, the learned filters keep 0.01--0.19 more of all transients and change their mask error by $-0.001$ to $+0.004$.
+Table~\ref{tab:radius} gives the mask error, noise removed, retention of 25- and 100-km transients and the largest spurious change of the far stack and the nearest-neighbour filters at every radius. As $R$ grows, the filters keep more planted signal, remove less noise and create larger spurious changes, with the exceptions noted below. The far stack keeps 0.774 of 100-km transients at $R = 0$, 0.832 at 100~km and 0.999 at 400~km, while its mask error rises from 0.302 to 0.304 and 0.316 and its noise removed falls from 26.8\% to 26.4\% and 24.2\%; at 600~km the error is 0.375. The filters over 16 neighbours keep 0.93--0.95 of 25-km transients at $R = 50$~km and 0.68--0.80 of 100-km transients at 200~km. M1 over 256 neighbours keeps less of 100-km transients at 50~km (0.315) than at 10 and 25~km (0.446 and 0.463), and its largest spurious change stays between 0.10 and 0.16 at every radius. 
+
+Tables~\ref{tab:radius-learned} and~\ref{tab:radius-learned-signal} give the same measures for the learned filters at every trained radius, as means over three seeds. The mask error of the attention networks is 0.296--0.304 at $R = 0$, 0.302--0.309 at 100~km and 0.313--0.317 at 400~km, against 0.302, 0.304 and 0.316 for the far stack. M3k over 256 neighbours removes more noise than the far stack at every radius: 0.284 against 0.268 at $R = 0$ and 0.243 against 0.242 at 400~km. Of 100-km transients, the attention networks trained with planted transients keep 0.606--0.661 at $R = 0$, 0.624--0.738 at 50~km, 0.688--0.809 at 100~km and 0.885--0.918 at 200~km; those trained without them 0.371--0.474, 0.464--0.630, 0.601--0.753 and 0.873--0.920; the far stack 0.774, 0.793, 0.832 and 0.936. At every radius up to 200~km, no learned filter keeps as much of 100-km transients as the far stack at the same radius (seed means); at 400~km every one keeps at least 0.996. The largest spurious change of the attention networks is 0.092--0.153 at $R = 0$ and 0.109--0.212 at 400~km, against 0.028 and 0.095 for the far stack, and that of M3k rises from 0.105 to 0.407.
 
 \begin{table}[tbp]
   \centering
@@ -647,51 +651,127 @@ Table~\ref{tab:radius} gives the mask error, noise removed, retention of 25- and
 
 \begin{table}[tbp]
   \centering
-  \footnotesize
-  \caption{Learned filters against the exclusion radius, seed 0, validation years: mask error on \texttt{scatter} at every trained radius, and retention over all transients, retention of 100-km transients and largest spurious change at $R = 0$ and 25~km.}
+  \scriptsize\renewcommand{\arraystretch}{0.95}
+  \caption{The learned filters against the exclusion radius $R$, validation years, mean over three seeds: mask error on \texttt{scatter} and noise removed. The filters that read the whole network (m6, m6-aug, m6r, m6r-aug) are trained to 100~km.}
   \label{tab:radius-learned}
-  \setlength{\tabcolsep}{3.5pt}
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{lccccccccccccc}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lccccccc}
     \toprule
-    & \multicolumn{7}{c}{Mask error, $R$ (km)} & \multicolumn{2}{c}{Kept} & \multicolumn{2}{c}{Kept, 100 km} & \multicolumn{2}{c}{Spurious} \\
-    \cmidrule(lr){2-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}\cmidrule(lr){13-14}
-    Filter & 0 & 10 & 25 & 50 & 100 & 200 & 400 & 0 & 25 & 0 & 25 & 0 & 25 \\
+    & \multicolumn{7}{c}{$R$ (km)} \\
+    \cmidrule(lr){2-8}
+    Filter & 0 & 10 & 25 & 50 & 100 & 200 & 400 \\
     \midrule
-    M3k & 0.314 & 0.315 & 0.313 & 0.315 & 0.325 & 0.331 & 0.333 & 0.30 & 0.45 & 0.04 & 0.05 & 0.10 & 0.12 \\
-    M3k, 256 & 0.293 & 0.296 & 0.294 & 0.296 & 0.299 & 0.306 & 0.315 & 0.71 & 0.72 & 0.32 & 0.28 & 0.11 & 0.12 \\
-    M5 & 0.298 & 0.296 & 0.299 & 0.300 & 0.303 & 0.307 & 0.315 & 0.71 & 0.90 & 0.41 & 0.60 & 0.13 & 0.10 \\
-    M5-aug & 0.299 & 0.300 & 0.302 & 0.300 & 0.305 & 0.307 & 0.314 & 0.89 & 0.95 & 0.66 & 0.71 & 0.08 & 0.14 \\
-    m6r16 & 0.297 & 0.299 & 0.300 & 0.302 & 0.302 & 0.308 & 0.315 & 0.70 & 0.77 & 0.45 & 0.47 & 0.09 & 0.10 \\
-    m6r16-aug & 0.300 & 0.303 & 0.300 & 0.301 & 0.304 & 0.308 & 0.319 & 0.88 & 0.91 & 0.68 & 0.64 & 0.12 & 0.14 \\
-    m6r64 & 0.296 & 0.298 & 0.299 & 0.299 & 0.303 & 0.305 & 0.314 & 0.71 & 0.82 & 0.37 & 0.44 & 0.12 & 0.12 \\
-    m6r64-aug & 0.296 & 0.299 & 0.300 & 0.299 & 0.304 & 0.305 & 0.314 & 0.88 & 0.91 & 0.62 & 0.57 & 0.09 & 0.10 \\
-    m6r256 & 0.296 & 0.297 & 0.299 & 0.300 & 0.302 & 0.306 & 0.313 & 0.75 & 0.83 & 0.42 & 0.47 & 0.12 & 0.11 \\
-    m6r256-aug & 0.296 & 0.301 & 0.298 & 0.303 & 0.304 & 0.306 & 0.314 & 0.93 & 0.94 & 0.70 & 0.70 & 0.12 & 0.10 \\
-    m6 & 0.301 & 0.303 & 0.305 & 0.306 & 0.309 & -- & -- & 0.71 & 0.82 & 0.35 & 0.43 & 0.14 & 0.14 \\
-    m6-aug & 0.302 & 0.303 & 0.306 & 0.306 & 0.310 & -- & -- & 0.86 & 0.91 & 0.60 & 0.64 & 0.12 & 0.11 \\
-    m6r & 0.298 & 0.297 & 0.301 & 0.300 & 0.303 & -- & -- & 0.79 & 0.87 & 0.47 & 0.53 & 0.14 & 0.12 \\
-    m6r-aug & 0.301 & 0.300 & 0.303 & 0.302 & 0.304 & -- & -- & 0.90 & 0.91 & 0.67 & 0.62 & 0.12 & 0.11 \\
+    \multicolumn{8}{l}{\textit{Mask error}} \\
+    M3k & 0.313 & 0.313 & 0.313 & 0.315 & 0.325 & 0.331 & 0.334 \\
+    M3k, 256 & 0.292 & 0.296 & 0.294 & 0.296 & 0.299 & 0.306 & 0.315 \\
+    M5 & 0.297 & 0.297 & 0.300 & 0.300 & 0.304 & 0.307 & 0.316 \\
+    M5-aug & 0.300 & 0.301 & 0.302 & 0.302 & 0.305 & 0.307 & 0.316 \\
+    m6r16 & 0.297 & 0.299 & 0.300 & 0.301 & 0.303 & 0.307 & 0.316 \\
+    m6r16-aug & 0.298 & 0.301 & 0.300 & 0.303 & 0.303 & 0.308 & 0.317 \\
+    m6r64 & 0.296 & 0.298 & 0.299 & 0.300 & 0.302 & 0.306 & 0.313 \\
+    m6r64-aug & 0.297 & 0.300 & 0.300 & 0.301 & 0.303 & 0.306 & 0.314 \\
+    m6r256 & 0.296 & 0.298 & 0.300 & 0.300 & 0.302 & 0.305 & 0.314 \\
+    m6r256-aug & 0.297 & 0.300 & 0.300 & 0.302 & 0.304 & 0.307 & 0.314 \\
+    m6 & 0.303 & 0.304 & 0.305 & 0.305 & 0.308 & -- & -- \\
+    m6-aug & 0.304 & 0.304 & 0.306 & 0.307 & 0.309 & -- & -- \\
+    m6r & 0.298 & 0.298 & 0.300 & 0.301 & 0.303 & -- & -- \\
+    m6r-aug & 0.300 & 0.300 & 0.302 & 0.301 & 0.303 & -- & -- \\
+    \multicolumn{8}{l}{\textit{Noise removed}} \\
+    M3k & 0.258 & 0.250 & 0.252 & 0.243 & 0.230 & 0.229 & 0.212 \\
+    M3k, 256 & 0.284 & 0.279 & 0.277 & 0.275 & 0.272 & 0.267 & 0.243 \\
+    M5 & 0.271 & 0.266 & 0.266 & 0.266 & 0.263 & 0.259 & 0.239 \\
+    M5-aug & 0.268 & 0.266 & 0.264 & 0.264 & 0.261 & 0.259 & 0.237 \\
+    m6r16 & 0.274 & 0.270 & 0.269 & 0.268 & 0.264 & 0.257 & 0.240 \\
+    m6r16-aug & 0.270 & 0.268 & 0.266 & 0.266 & 0.263 & 0.257 & 0.238 \\
+    m6r64 & 0.275 & 0.271 & 0.270 & 0.268 & 0.265 & 0.258 & 0.242 \\
+    m6r64-aug & 0.272 & 0.268 & 0.267 & 0.265 & 0.264 & 0.258 & 0.241 \\
+    m6r256 & 0.273 & 0.271 & 0.269 & 0.269 & 0.265 & 0.259 & 0.238 \\
+    m6r256-aug & 0.271 & 0.267 & 0.266 & 0.266 & 0.264 & 0.257 & 0.238 \\
+    m6 & 0.258 & 0.252 & 0.252 & 0.250 & 0.244 & -- & -- \\
+    m6-aug & 0.257 & 0.252 & 0.249 & 0.248 & 0.246 & -- & -- \\
+    m6r & 0.270 & 0.268 & 0.268 & 0.266 & 0.265 & -- & -- \\
+    m6r-aug & 0.266 & 0.266 & 0.267 & 0.266 & 0.262 & -- & -- \\
     \bottomrule
-  \end{tabular}}
+  \end{tabular}
+\end{table}
+
+\begin{table}[tbp]
+  \centering
+  \scriptsize\renewcommand{\arraystretch}{0.95}
+  \caption{The learned filters against the exclusion radius $R$, validation years, mean over three seeds: median retention of 25- and 100-km transients and median largest spurious change.}
+  \label{tab:radius-learned-signal}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lccccccc}
+    \toprule
+    & \multicolumn{7}{c}{$R$ (km)} \\
+    \cmidrule(lr){2-8}
+    Filter & 0 & 10 & 25 & 50 & 100 & 200 & 400 \\
+    \midrule
+    \multicolumn{8}{l}{\textit{Kept, $L = 25$~km}} \\
+    M3k & 0.528 & 0.615 & 0.743 & 0.927 & 0.999 & 1.000 & 1.000 \\
+    M3k, 256 & 0.777 & 0.822 & 0.859 & 0.964 & 1.000 & 1.000 & 1.000 \\
+    M5 & 0.832 & 0.881 & 0.943 & 0.989 & 1.000 & 1.000 & 1.000 \\
+    M5-aug & 0.933 & 0.971 & 0.973 & 0.992 & 1.000 & 1.000 & 1.000 \\
+    m6r16 & 0.807 & 0.834 & 0.887 & 0.964 & 1.000 & 1.000 & 1.000 \\
+    m6r16-aug & 0.916 & 0.934 & 0.946 & 0.975 & 1.000 & 1.000 & 1.000 \\
+    m6r64 & 0.826 & 0.853 & 0.915 & 0.976 & 1.000 & 1.000 & 1.000 \\
+    m6r64-aug & 0.933 & 0.952 & 0.951 & 0.983 & 1.000 & 1.000 & 1.000 \\
+    m6r256 & 0.846 & 0.863 & 0.917 & 0.978 & 1.000 & 1.000 & 1.000 \\
+    m6r256-aug & 0.942 & 0.948 & 0.970 & 0.986 & 1.000 & 1.000 & 1.000 \\
+    m6 & 0.830 & 0.874 & 0.928 & 0.984 & 1.000 & -- & -- \\
+    m6-aug & 0.930 & 0.952 & 0.964 & 0.991 & 1.000 & -- & -- \\
+    m6r & 0.868 & 0.893 & 0.944 & 0.986 & 1.000 & -- & -- \\
+    m6r-aug & 0.954 & 0.951 & 0.959 & 0.990 & 1.000 & -- & -- \\
+    \multicolumn{8}{l}{\textit{Kept, $L = 100$~km}} \\
+    M3k & 0.034 & 0.040 & 0.050 & 0.087 & 0.256 & 0.676 & 0.996 \\
+    M3k, 256 & 0.304 & 0.316 & 0.277 & 0.322 & 0.572 & 0.853 & 0.999 \\
+    M5 & 0.427 & 0.500 & 0.571 & 0.630 & 0.749 & 0.920 & 0.999 \\
+    M5-aug & 0.661 & 0.678 & 0.691 & 0.719 & 0.809 & 0.915 & 0.999 \\
+    m6r16 & 0.435 & 0.422 & 0.466 & 0.481 & 0.616 & 0.873 & 0.999 \\
+    m6r16-aug & 0.632 & 0.626 & 0.647 & 0.641 & 0.688 & 0.885 & 0.999 \\
+    m6r64 & 0.371 & 0.422 & 0.434 & 0.464 & 0.601 & 0.873 & 0.999 \\
+    m6r64-aug & 0.619 & 0.598 & 0.587 & 0.624 & 0.709 & 0.888 & 0.999 \\
+    m6r256 & 0.428 & 0.434 & 0.467 & 0.533 & 0.643 & 0.912 & 0.999 \\
+    m6r256-aug & 0.622 & 0.602 & 0.709 & 0.653 & 0.721 & 0.918 & 1.000 \\
+    m6 & 0.382 & 0.418 & 0.425 & 0.519 & 0.715 & -- & -- \\
+    m6-aug & 0.606 & 0.660 & 0.670 & 0.738 & 0.809 & -- & -- \\
+    m6r & 0.474 & 0.491 & 0.536 & 0.586 & 0.753 & -- & -- \\
+    m6r-aug & 0.661 & 0.631 & 0.647 & 0.683 & 0.803 & -- & -- \\
+    \multicolumn{8}{l}{\textit{Largest spurious change}} \\
+    M3k & 0.105 & 0.113 & 0.121 & 0.150 & 0.256 & 0.350 & 0.407 \\
+    M3k, 256 & 0.108 & 0.113 & 0.120 & 0.130 & 0.130 & 0.126 & 0.101 \\
+    M5 & 0.110 & 0.095 & 0.109 & 0.117 & 0.131 & 0.138 & 0.181 \\
+    M5-aug & 0.095 & 0.089 & 0.133 & 0.110 & 0.126 & 0.166 & 0.212 \\
+    m6r16 & 0.092 & 0.103 & 0.101 & 0.142 & 0.174 & 0.165 & 0.199 \\
+    m6r16-aug & 0.101 & 0.097 & 0.116 & 0.122 & 0.161 & 0.171 & 0.190 \\
+    m6r64 & 0.121 & 0.113 & 0.115 & 0.142 & 0.163 & 0.175 & 0.147 \\
+    m6r64-aug & 0.101 & 0.093 & 0.102 & 0.123 & 0.133 & 0.194 & 0.148 \\
+    m6r256 & 0.116 & 0.103 & 0.112 & 0.144 & 0.175 & 0.135 & 0.109 \\
+    m6r256-aug & 0.099 & 0.087 & 0.113 & 0.113 & 0.141 & 0.106 & 0.123 \\
+    m6 & 0.132 & 0.127 & 0.143 & 0.164 & 0.178 & -- & -- \\
+    m6-aug & 0.108 & 0.118 & 0.108 & 0.128 & 0.133 & -- & -- \\
+    m6r & 0.130 & 0.111 & 0.119 & 0.148 & 0.140 & -- & -- \\
+    m6r-aug & 0.153 & 0.107 & 0.115 & 0.117 & 0.109 & -- & -- \\
+    \bottomrule
+  \end{tabular}
 \end{table}
 
 \subsection{Seasonal kept}
 \label{sec:res-seasonal}
 
-Every filter removes most of the seasonal cycle (Table~\ref{tab:results-real}). At $R = 0$, seasonal kept over all components lies between 0.06 (M5) and 0.21 (M3a); the far stack and C1 keep 0.125. Over the stations, the far stack's value has a median of 0.125 and 10th and 90th percentiles of $-0.11$ and 0.38. The ridge regressions keep the most (M3a 0.210, M3b 0.191, M4a 0.187, M4b 0.189); M1 and M2 keep 0.095 and 0.083. The far stack keeps 0.125--0.137 from $R = 0$ to 200~km, 0.169 at 400~km and 0.355 at 600~km. At 400~km, where it keeps 0.999 of 100-km planted transients, it keeps 0.097 of the horizontal and 0.170 of the vertical seasonal cycle. For the learned filters, the seed spread of seasonal kept (up to 0.094) is comparable to the range of their seed means (0.062--0.132).
+Every filter removes most of the seasonal cycle (Table~\ref{tab:results-real}). At $R = 0$, seasonal kept over all components lies between 0.06 (M5) and 0.21 (M3a); the far stack and C1 keep 0.125. Over the stations, the far stack's value has a median of 0.125 and 10th and 90th percentiles of $-0.11$ and 0.38. The ridge regressions keep the most (M3a 0.210, M3b 0.191, M4a 0.187, M4b 0.189); M1 and M2 keep 0.095 and 0.083. The far stack keeps 0.125--0.137 from $R = 0$ to 200~km, 0.169 at 400~km and 0.355 at 600~km. At 400~km, where it keeps 0.999 of 100-km planted transients, it keeps 0.097 of the horizontal and 0.170 of the vertical seasonal cycle. For the learned filters, the seed spread of seasonal kept (up to 0.094) is comparable to the range of their seed means (0.062--0.132). At the other radii the seed means of the learned filters lie between 0.066 and 0.165 from 10 to 100~km, and between 0.105 and 0.226 at 200 and 400~km.
 
 \subsection{Real earthquake offset}
 \label{sec:res-offsets}
 
-The validation years contain one offset that passes the selection: 4.89~mm at IDNR from the 31 March 2020 M6.5 central Idaho earthquake. The unfiltered series gives 1.00 by construction. Every filter except two C3 settings reports more than the observed offset: the far stack 1.461 (1.461--1.509 over its radii), C1 1.457, the filters over 16 neighbours 1.26--1.32 and the learned filters 1.30--1.52 (seed means 1.31--1.48). C3 with 4 regions and 3 components keeps 0.812, and with 8 regions and 3 components 0.404. With one offset at one station, this measure has no statistical weight on the validation years.
+The validation years contain one offset that passes the selection: 4.89~mm at IDNR from the 31 March 2020 M6.5 central Idaho earthquake. The unfiltered series gives 1.00 by construction. Every filter except two C3 settings reports more than the observed offset: the far stack 1.461 (1.461--1.509 over its radii), C1 1.457, the filters over 16 neighbours 1.26--1.32 and the learned filters 1.30--1.52 at $R = 0$ (seed means 1.31--1.48) and 1.27--1.68 over every radius and seed. C3 with 4 regions and 3 components keeps 0.812, and with 8 regions and 3 components 0.404. With one offset at one station, this measure has no statistical weight on the validation years.
 
 \subsection{Slow-slip episodes}
 \label{sec:res-episodes}
 
 The validation run scores 18 episodes of the GNSS catalogue of \citet{michel2019} with the revised measure of Section~\ref{sec:measures} (Table~\ref{tab:episodes}). Fifteen have at least 10 scored stations. Ten of these are counted (932 station-episodes); five fall below twice their noise floor and are left out (M19-14\_15, M19-34\_36\_37, M19-43\_44, M19-47+50\_48, M19-62+63). The median slow-slip estimate of the counted episodes is 2.6--4.4~mm, against noise floors of 0.50--1.35~mm over all 18.
 
-The far stack keeps 0.836 (median over the counted episodes), C1 0.833, D1 at 400~km 1.006 and the far stack at 600~km 1.012. The unfiltered series scores 0.888, not 1, because it still holds the reference motion. At $R = 0$ the filters over nearest neighbours keep 0.25--0.51 (M4a the least, M1 over 256 neighbours the most), and at 400~km 0.78--1.00. The sub-regional pPCA keeps 0.79 with one region and one component and 0.33 with eight regions and three components. The learned filters keep 0.36--0.55 (seed means; M3k the least, m6r16-aug the most), and their seed spread reaches 0.097. Per counted episode, the far stack's value ranges from 0.68 (M19-56\_54+55) to 1.03 (M19-40\_41).
+The far stack keeps 0.836 (median over the counted episodes), C1 0.833, D1 at 400~km 1.006 and the far stack at 600~km 1.012. The unfiltered series scores 0.888, not 1, because it still holds the reference motion. At $R = 0$ the filters over nearest neighbours keep 0.25--0.51 (M4a the least, M1 over 256 neighbours the most), and at 400~km 0.78--1.00. The sub-regional pPCA keeps 0.79 with one region and one component and 0.33 with eight regions and three components. The learned filters keep 0.36--0.55 (seed means; M3k the least, m6r16-aug the most), and their seed spread reaches 0.097. At larger radii their seed means are 0.43--0.62 at 50~km, 0.51--0.78 at 100~km, 0.80--0.96 at 200~km and 0.75--1.01 at 400~km, against 0.861, 0.907, 0.961 and 1.006 for the far stack. Per counted episode, the far stack's value ranges from 0.68 (M19-56\_54+55) to 1.03 (M19-40\_41).
 
 \begin{table}[tbp]
   \centering
@@ -731,7 +811,7 @@ The far stack keeps 0.836 (median over the counted episodes), C1 0.833, D1 at 40
 \subsection{Training record}
 \label{sec:res-training}
 
-Table~\ref{tab:training} gives, for every learned filter at $R = 0$, the step (epoch for M3k) at which the validation criterion was best and its value, for each seed. The validation criterion is computed on every available validation day of the seen, scored stations and is higher than the \texttt{scatter} mask error of the same model (0.311--0.325 against 0.292--0.314). M3k reached its best criterion at the first or second epoch at $R = 0$ for every seed, and over 256 neighbours at the first epoch for every seed; at other radii its best epochs were 1--7 over 16 neighbours and 1--17 over 256. The attention networks reached their best at 2,000--9,000 steps at $R = 0$. Every one of the 118 training runs ended without error and passed both leak checks.
+Table~\ref{tab:training} gives, for every learned filter at $R = 0$, the step (epoch for M3k) at which the validation criterion was best and its value, for each seed. The validation criterion is computed on every available validation day of the seen, scored stations and is higher than the \texttt{scatter} mask error of the same model (0.311--0.325 against 0.292--0.314). M3k reached its best criterion at the first or second epoch at $R = 0$ for every seed, and over 256 neighbours at the first epoch for every seed; at other radii its best epochs were 1--8 over 16 neighbours and 1--17 over 256, over all seeds. The attention networks reached their best at 2,000--9,000 steps at $R = 0$, and at 1,000--11,500 steps over every radius and seed. Every one of the 270 training runs (14 filters at their 5 or 7 radii, three seeds) ended without error and passed both leak checks.
 
 \begin{table}[tbp]
   \centering
@@ -765,7 +845,7 @@ Table~\ref{tab:training} gives, for every learned filter at $R = 0$, the step (e
 \subsection{Success criterion}
 \label{sec:res-criterion}
 
-Table~\ref{tab:criterion} applies the criterion of Section~\ref{sec:protocol} at $R = 0$. The reference, the far stack at $R = 0$, removes 0.268 of the short-period scatter, keeps 0.774 of 100-km planted transients and has a spurious signal of 0.157 for them. Of the 132 other scored combinations of filter, seed and radius, none is better, 8 are noise gains bought with signal and 124 are not better. The noise gains bought with signal are, by filter and number of combinations: M3k, 256 (3, its three seeds at $R = 0$), c3-k4p2 (1), c3-k4p3 (1), c3-k8p2 (1), c3-k8p3 (1), M2-self (1). Twelve combinations have a gain whose interval excludes zero but which is below 0.01, and are reported as not better. One of them is C1, the network mean with the target included: its noise removed is higher by 0.002, with an interval of no width because the two filters differ only in the target station's own share of the mean, 1/472. The others are m6r16 (3), M1, 256 (2), m6r64 (2), M3k, 256 at 25~km (1), M5 (1), m6r256 (1) and m6r64-aug (1). Before the minimum gain was added, C1 was reported as better and the other eleven as noise gains bought with signal. No learned filter passes at any seed; the planted-transient results used here predate the change of identifiers (Section~\ref{sec:protocol}), which does not affect this table because it pairs nothing by identifier.
+Table~\ref{tab:criterion} applies the criterion of Section~\ref{sec:protocol} at $R = 0$. The reference, the far stack at $R = 0$, removes 0.268 of the short-period scatter, keeps 0.774 of 100-km planted transients and has a spurious signal of 0.157 for them. Of the 346 other scored combinations of filter, seed and radius, none is better, 11 are noise gains bought with signal and 335 are not better. The noise gains bought with signal are M3k, 256 (6: its three seeds at $R = 0$ and at 10~km), and c3-k4p2, c3-k4p3, c3-k8p2, c3-k8p3 and M2-self (1 each). Eighteen combinations have a gain whose interval excludes zero but which is below 0.01, and are reported as not better. One of them is C1, the network mean with the target included: its noise removed is higher by 0.002, with an interval of no width because the two filters differ only in the target station's own share of the mean, 1/472. The others are M3k, 256 (7: its three seeds at 25 and 50~km and one at 100~km), m6r16 at $R = 0$ (3), M1, 256 at 0 and 10~km (2), m6r64 at $R = 0$ (2), and M5, m6r256 and m6r64-aug at $R = 0$ (1 each). Before the minimum gain was added, C1 was reported as better and the other seventeen as noise gains bought with signal. Of the 270 combinations of a learned filter, seed and radius, the six of M3k, 256 above are the only ones to gain at least 0.01. Eighty meet the retention condition, all at radii of 25~km or more; none of them removes more noise than the reference, and thirteen also meet the spurious condition.
 
 \begin{table}[tbp]
   \centering
@@ -856,12 +936,12 @@ These are questions the validation numbers raise, listed for the author's decisi
 
 \begin{enumerate}
   \item Seasonal kept is low for every filter, including the far stack at 400~km, which keeps every planted transient (Section~\ref{sec:res-seasonal}). A check on 12 November 2026 on the validation years showed that this is the network-wide part of the cycle: the annual amplitude of the plain network mean is 2.2, 3.6 and 5.8~mm (east, north, up) against station medians of 2.40, 3.75 and 6.14~mm, and subtracting the harmonic of the network mean from each station's leaves a median of 0.128 of it, against 0.125 kept by the far stack. Whether a measure of the station-specific part of the cycle is wanted is open. The low values of the first episode measure had the same origin and led to the revised measure (Section~\ref{sec:measures}).
-  \item The minimum gain of 0.01 in the success criterion was set on 13 November 2026 after the validation results were seen (Section~\ref{sec:protocol}). No filter passes under it, and none of the eight that gain at least 0.01 in noise removed comes within 0.05 of the far stack's 100-km retention.
+  \item The minimum gain of 0.01 in the success criterion was set on 13 November 2026 after the validation results were seen (Section~\ref{sec:protocol}). No filter passes under it, and none of the eleven combinations that gain at least 0.01 in noise removed comes within 0.05 of the far stack's 100-km retention.
   \item The real-offset measure rests on one offset at one station on the validation years, and 33 of 35 filters report it as larger than observed (Section~\ref{sec:res-offsets}). Whether to keep it, widen its selection, or report it only on the test years is open.
   \item The slow-slip exclusion bars 13.5\% of the available training station-days (Table~\ref{tab:coverage}), and there is no catalogued GNSS episode list for 2017--2022 to score or exclude. Five of the 15 scored episodes fall below the floor rule of the revised measure.
   \item The architectures and training settings of the learned filters were carried over from California. M3k stopped at its first or second epoch at $R = 0$ on every seed (Section~\ref{sec:res-training}).
   \item The scoring QC reads each station's own series in the test years, and six of the eight stations it leaves out were flagged by a jump first seen there (Section~\ref{sec:residuals}).
-  \item The planted-transient results predate the change of the transient identifiers (Section~\ref{sec:protocol}); they are being produced again, together with training seeds 1 and 2 and the signal tests at every radius.
+  \item Paired comparisons of retention between filters, which the new transient identifiers allow (Section~\ref{sec:protocol}), have not been computed.
 \end{enumerate}
 
 \section*{Data and code availability}
