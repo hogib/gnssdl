@@ -23,6 +23,7 @@ from gnssdl.dataset import Cube
 
 COMPONENTS = ("e", "n", "u")
 SPLITS = {1: "validation", 2: "test", 3: "prospective"}
+SPLIT_CODES = {name: code for code, name in SPLITS.items()}
 SLOW_WINDOW = "61D"
 MIN_CELLS_PER_STATION = 20
 EVENT_MIN_MAG = 6.0
@@ -112,19 +113,27 @@ def event_mask(cube: Cube, steps: pd.DataFrame) -> np.ndarray:
     return out
 
 
-def scoring_qc(cube: Cube, steps: pd.DataFrame | None = None) -> tuple[np.ndarray, pd.DataFrame]:
-    """Stations left out of scoring because of site trouble after 2019:
+def scoring_qc(cube: Cube, steps: pd.DataFrame | None = None,
+               through: int = 1) -> tuple[np.ndarray, pd.DataFrame]:
+    """Stations left out of scoring because of site trouble after the training years:
 
-    - their own day-to-day scatter in the validation and test years exceeds
-      SCORING_QC_RATIO times their training-years scatter, or
+    - their own day-to-day scatter on the days read exceeds SCORING_QC_RATIO
+      times their training-years scatter, or
     - their series jumps by more than JUMP_LIMIT_MM between consecutive
-      30-day medians in those years with no listed step nearby.
+      30-day medians on those days with no listed step nearby.
+
+    The days read are those after the training years up to the end of the
+    split `through` (a code of SPLITS; default validation), so the list used
+    to score a period never depends on a day after it: a validation run reads
+    no test day (contract §4).
 
     Uses only each station's own data and the steps file, so it is the same
     for every model. Returns (bool S keep-for-scoring, table of dropped)."""
+    if through not in SPLITS:
+        raise ValueError(f"through={through!r} is not a split code; choose from {SPLITS}")
     days = pd.DatetimeIndex(cube.days)
     train = (cube.split_day == 0)[None, :] & cube.avail & ~cube.exclude
-    evald = (cube.split_day > 0)[None, :] & cube.avail & ~cube.exclude
+    evald = ((cube.split_day > 0) & (cube.split_day <= through))[None, :] & cube.avail & ~cube.exclude
     keep = np.ones(len(cube.sta), dtype=bool)
     dropped = []
     step_dates = {} if steps is None else {s: pd.DatetimeIndex(g.date) for s, g in steps.groupby("sta")}
@@ -145,7 +154,7 @@ def scoring_qc(cube: Cube, steps: pd.DataFrame | None = None) -> tuple[np.ndarra
                 continue
         if train[i].sum() < 365 or evald[i].sum() < 365:
             continue
-        cols = np.flatnonzero(cube.avail[i])
+        cols = np.flatnonzero(cube.avail[i] & (cube.split_day <= through))
         fast, _ = _split_fast_slow(cube.r[i, cols].astype(np.float64), days[cols])
         f = pd.DataFrame(fast, index=cols)
 
@@ -163,15 +172,20 @@ def scoring_qc(cube: Cube, steps: pd.DataFrame | None = None) -> tuple[np.ndarra
 
 def score_pattern(
     cube: Cube, pred: np.ndarray, hide: np.ndarray, scale: np.ndarray,
-    skip: np.ndarray | None = None, keep_sta: np.ndarray | None = None,
+    skip: np.ndarray | None = None, keep_sta: "np.ndarray | dict[int, np.ndarray] | None" = None,
 ) -> list[dict]:
-    """One summary row per split (validation, test)."""
+    """One summary row per split (validation, test). `keep_sta`: the scored
+    stations, or one list per split code; a split without a list is not scored."""
     rows = []
     for code, name in SPLITS.items():
         if not (cube.split_day == code).any():
             continue
         cells = hide & (cube.split_day == code)[None, :]
-        if keep_sta is not None:
+        if isinstance(keep_sta, dict):
+            if code not in keep_sta:
+                continue
+            cells = cells & keep_sta[code][:, None]
+        elif keep_sta is not None:
             cells = cells & keep_sta[:, None]
         rows.append({"split": name, **summarise(per_station_scores(cube, pred, cells, scale, skip))})
     return rows

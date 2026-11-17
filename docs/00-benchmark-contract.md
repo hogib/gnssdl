@@ -245,8 +245,8 @@ the record of the held-out plan and of the data facts.
   stations of which 35 forced by a short training record, median
   neighbours within the 300-km cap 244 at R = 0 and 132 at R = 400 km, no
   station with fewer than 4 at any radius.
-- Scoring QC: as §4, unchanged, from each station's own data and the steps
-  file. No station is dropped by hand.
+- Scoring QC: as §4, from each station's own data and the steps file, on
+  the days up to the end of the period scored. No station is dropped by hand.
 - What is scored, once: every filter of Table 1 of the report at the
   California settings, at R = 0 and 25 km (and the far stack at every R),
   reconstruction error with bootstrap intervals against the far stack,
@@ -526,6 +526,19 @@ Left out of scoring:
   consecutive 30-day medians with no listed step within 45 days. The QC uses
   only each station's own data and the steps file, so it is the same for
   every model; the list is stored with each result.
+  Days read (revised by the author 2026-11-18): the QC of a period reads
+  the days after the training years up to the end of that period and none
+  after it. A validation run reads validation days only; a test run reads
+  validation and test days; when several periods are scored in one run,
+  each is scored on the stations its own QC keeps, and tuning always uses
+  the validation list (`scoring_qc(through=...)`, `Network.ctx_for(period)`).
+  Until 2026-11-18 one list was made from every day after the training
+  years and used for every period, so validation results depended on
+  test-year days: on the Pacific Northwest cube it left out eight stations,
+  six of them (BCNN, MGRB, P688, IDFB, CPCO, SEPR) for jumps first seen in
+  2022 to 2025. The validation list is now CLHQ and BLYN. Results computed
+  before this date used the eight-station list and are to be recomputed
+  before the freeze.
 
 `cmr` (common-mode reduction, 1 − var(r − r̂) / var(r)) is reported in the
 pooled columns for comparison with published numbers, not ranked.

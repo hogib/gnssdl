@@ -472,7 +472,7 @@ def loo_error(model, cube: Cube, ctx, split: int) -> float:
 def count_vs_distance(cube: Cube, data_dir: Path, results_dir: Path, out: Path, period: str) -> Path:
     from gnssdl.bench.run import ScoringContext, load_model
     from gnssdl.bench.signal import PERIODS
-    ctx = ScoringContext.build(cube, ngl.read_steps(data_dir / "meta" / "steps.txt"))
+    ctx = ScoringContext.build(cube, ngl.read_steps(data_dir / "meta" / "steps.txt"), through=PERIODS[period])
     t = _signal_tables(results_dir, period)
     lines = {"m1": ("16 nearest", (0, 10, 25, 50, 100, 200, 400)),
              "m1k64": ("64 nearest", (0, 100, 400)),

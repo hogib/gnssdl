@@ -552,7 +552,7 @@ def _bench(args) -> int:
         if not s.masks_path.exists():
             raise tasks.TaskError(f"no masks at {s.masks_path}; run `gnssdl bench masks` first")
         dropped = s.ctx.qc_dropped
-        _err(f"scoring QC: {len(dropped)} stations left out of scoring "
+        _err(f"scoring QC (validation; reads no later day): {len(dropped)} stations left out of scoring "
              f"({', '.join(dropped.sta) if len(dropped) else 'none'})")
         path = tasks.fit_and_score(s, args.model, args.radius, args.seed, args.reuse, args.period, log=_err)
         print(f"wrote {path} and .json")

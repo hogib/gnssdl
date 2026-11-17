@@ -6,7 +6,7 @@ import contextlib
 import fcntl
 import json
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -16,7 +16,7 @@ from gnssdl.bench.base import Reconstructor, apply_hide, station_scale
 from gnssdl.bench.checks import run_checks
 from gnssdl.bench import registry
 from gnssdl.bench.score import (
-    event_mask, per_station_scores, score_cells, score_pattern, scoring_qc, summarise,
+    SPLIT_CODES, SPLITS, event_mask, per_station_scores, score_cells, score_pattern, scoring_qc, summarise,
 )
 from gnssdl.dataset import Cube
 from gnssdl.bench.paths import RUNS, score_files, scores_path
@@ -53,13 +53,30 @@ class ScoringContext:
     """Everything model-independent the scores need, computed once."""
     scale: np.ndarray       # S×3 station noise scale
     skip: np.ndarray        # S×T cells near in-period earthquakes (left out of fast/slow)
-    keep_sta: np.ndarray    # S, False for stations dropped by scoring QC
+    keep_sta: np.ndarray    # S, False for stations dropped by scoring QC (read through `through`)
     qc_dropped: pd.DataFrame
+    through: int = 1        # last day split the scoring QC has read (a code of score.SPLITS)
+    keep_by_split: dict[int, np.ndarray] = field(default_factory=dict)
 
     @classmethod
-    def build(cls, cube: Cube, steps: pd.DataFrame) -> "ScoringContext":
-        keep, dropped = scoring_qc(cube, steps)
-        return cls(station_scale(cube), event_mask(cube, steps), keep, dropped)
+    def build(cls, cube: Cube, steps: pd.DataFrame, through: int = 1) -> "ScoringContext":
+        """`through`: the last day split to be scored with this context (default
+        validation). The scoring QC of a split reads the days up to the end of
+        that split and none after it, so a validation context reads no test day."""
+        checks = {code: scoring_qc(cube, steps, through=code) for code in range(1, through + 1)}
+        keep, dropped = checks[through]
+        return cls(station_scale(cube), event_mask(cube, steps), keep, dropped, through,
+                   {code: k for code, (k, _) in checks.items()})
+
+    def keep_for(self, split: int) -> np.ndarray:
+        """Stations scored on the day split `split`: those its own scoring QC keeps."""
+        if not self.keep_by_split and split == self.through:
+            return self.keep_sta                                  # a context built by hand
+        if split not in self.keep_by_split:
+            raise ValueError(f"this scoring context reads days through split {self.through} "
+                             f"({SPLITS[self.through]}), so it cannot score split {split}; "
+                             "build it with `through` set to that split")
+        return self.keep_by_split[split]
 
 
 # Neighbour rule (contract §2.2, decided by the author 2026-11-12). A filter over the
@@ -125,11 +142,12 @@ def tuning_cells(cube: Cube, masks: dict[str, np.ndarray], ctx: ScoringContext,
     make the fast/slow split reliable, unlike the sparse `scatter` cells.
     Other models fall back to the validation `scatter` cells."""
     val_days = (cube.split_day == 1)[None, :]
+    keep_val = ctx.keep_for(1)            # tuning never depends on a day after validation
     if getattr(cls, "never_reads_target", False):
         cells = (cube.avail & val_days & ~cube.exclude
-                 & (ctx.keep_sta & (cube.split_sta == 0))[:, None])
+                 & (keep_val & (cube.split_sta == 0))[:, None])
         return np.zeros(cube.avail.shape, dtype=bool), cells
-    cells = masks["scatter"] & val_days & ctx.keep_sta[:, None]
+    cells = masks["scatter"] & val_days & keep_val[:, None]
     return cells, cells
 
 
@@ -153,7 +171,8 @@ def run_model(
     Checkpoints and training logs go under `results_dir`. Only the mask
     scores of `splits` are computed and written (default: validation only, so
     the test years are never scored until the method is frozen; pass
-    ("validation", "test") for the final run)."""
+    ("validation", "test") for the final run, with a context built
+    `through` the last of them)."""
     spec = registry.get(name)
     if spec.reads_target:
         raise ValueError(f"{name} is a reference filter: it reads the target, so it is scored "
@@ -183,17 +202,17 @@ def run_model(
         if not checks["passed"]:
             raise RuntimeError(f"{name} R={radius:g} failed leak checks: {checks}")
         configs.append({**model.config(), "checks": checks, "git_commit": _git_commit(),
-                        "scoring_qc_dropped": ctx.qc_dropped.to_dict("records")})
+                        "scoring_qc_dropped": ctx.qc_dropped.to_dict("records"),
+                        "scoring_qc_through": SPLITS[ctx.through]})
+        # each split is scored on the stations its own scoring QC keeps, then the neighbour rule
+        keeps = {SPLIT_CODES[s]: scored_at(cube, ctx.keep_for(SPLIT_CODES[s]), radius) for s in splits}
         for pattern in SCORED_PATTERNS:
             hide = masks[pattern]
             pred = model.predict(apply_hide(cube, hide), hide)
             fallback = getattr(model, "no_neighbour", None)
-            keep = scored_at(cube, ctx.keep_sta, radius)             # neighbour rule
-            for row in score_pattern(cube, pred, hide, ctx.scale, ctx.skip, keep):
-                if row["split"] not in splits:
-                    continue
-                split = {"validation": 1, "test": 2, "prospective": 3}[row["split"]]
-                cells = hide & (cube.split_day == split)[None, :] & keep[:, None]
+            for row in score_pattern(cube, pred, hide, ctx.scale, ctx.skip, keeps):
+                split = SPLIT_CODES[row["split"]]
+                cells = hide & (cube.split_day == split)[None, :] & keeps[split][:, None]
                 pooled = score_cells(cube, pred, cells, ctx.scale)
                 row.update({f"pooled_{k}": v for k, v in pooled.items() if k != "cells"})
                 if fallback is not None and cells.any():

@@ -253,7 +253,7 @@ def export(net: Network, name: str, work: Path | str, period: str = "validation"
     try:
         with tempfile.TemporaryDirectory(prefix="gnssdl-export-") as tmp:      # the stand-in's results are discarded
             scratch = replace(net, results=Path(tmp))
-            scratch.steps, scratch.ctx = net.steps, net.ctx
+            scratch.steps = net.steps                    # the scoring contexts are shared by replace
             for measure in measures:
                 recorder.purpose = measure
                 before = len(seen)
@@ -308,9 +308,9 @@ def score(work: Path | str, net: Network | None = None, results: Path | str | No
     if net is None:
         net = Network.load(m["cube"], data_dir=m["data_dir"], **({} if results is None else {"results": results}))
     elif results is not None:
-        steps, ctx = net.steps, net.ctx
+        steps = net.steps
         net = replace(net, results=Path(results))
-        net.steps, net.ctx = steps, ctx
+        net.steps = steps                                # the scoring contexts are shared by replace
     _free_name(m["name"])
     replayer = _replayer(m["name"], work / "outputs", m["format"], m["output"])
     registry.register(replayer, family="reads-target", fixed_radius=0.0, replace=True)

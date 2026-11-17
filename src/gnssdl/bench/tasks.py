@@ -16,7 +16,7 @@ before the freeze (contract §1.4), like the command line.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
 from typing import Callable
@@ -71,6 +71,8 @@ class Network:
     results: Path
     cube: Cube
     region: Region | None = None
+    # scoring contexts by period; shared by copies made with dataclasses.replace
+    _ctx: dict = field(default_factory=dict, repr=False, compare=False)
 
     @classmethod
     def load(cls, cube: Path | str, data_dir: Path | str = "data", results: Path | str = RUNS,
@@ -97,9 +99,18 @@ class Network:
         _, steps_path = ngl.fetch_metadata(self.data_dir)
         return ngl.read_steps(steps_path)
 
-    @cached_property
+    def ctx_for(self, period: str = "validation") -> ScoringContext:
+        """The scoring context of a period. Its scoring QC reads the days up
+        to the end of that period and none after it (contract §4), so the
+        validation context does not depend on the test years."""
+        if period not in self._ctx:
+            self._ctx[period] = ScoringContext.build(self.cube, self.steps, through=bsig.PERIODS[period])
+        return self._ctx[period]
+
+    @property
     def ctx(self) -> ScoringContext:
-        return ScoringContext.build(self.cube, self.steps)
+        """The validation scoring context."""
+        return self.ctx_for("validation")
 
     @property
     def masks_path(self) -> Path:
@@ -147,7 +158,9 @@ def fit_and_score(s: Network, model: str, radii: list[float] | None = None, seed
         raise TaskError(f"no masks at {s.masks_path}; run `gnssdl bench masks` first")
     check_seed(model, seed)
     splits = ("validation",) if period == "validation" else ("validation", "test", "prospective")
-    scores, configs = run_model(model, s.cube, bmasks.load_masks(s.masks_path), s.ctx, radii, log=log, seed=seed,
+    # every split is scored on the stations its own scoring QC keeps; tuning uses the validation list
+    ctx = s.ctx_for("validation" if period == "validation" else "prospective")
+    scores, configs = run_model(model, s.cube, bmasks.load_masks(s.masks_path), ctx, radii, log=log, seed=seed,
                                 reuse=reuse, results_dir=s.results, splits=splits)
     label = seeded_label(model, seed)
     save_results(label, scores, configs, s.results)
@@ -192,7 +205,7 @@ def run_signal(s: Network, model: str, period: str = "validation", measure: str 
         raise ValueError(f"measure must be one of {sorted(MEASURES)}, not {measure!r}")
     require(period)
     check_seed(model, seed)
-    cube, steps, ctx = s.cube, s.steps, s.ctx
+    cube, steps, ctx = s.cube, s.steps, s.ctx_for(period)
     points = signal_points(s, model, radii, seed, log)
     log(f"{period} period, {', '.join(f'{lab} R={r:g}' for lab, r, _ in points)}")
     free = registry.get(model).radius_free
@@ -277,7 +290,7 @@ def _run_events(s: Network, model: str, period: str, points, per_template: int |
     from gnssdl.bench import event_signal as es
     from gnssdl.bench import events
 
-    cube, ctx = s.cube, s.ctx
+    cube, ctx = s.cube, s.ctx_for(period)
     templates = es.load_templates()
     if not templates:
         raise TaskError(f"no event templates in {es.EVENT_DIR}/*.toml; write them from the source papers first "
@@ -434,7 +447,7 @@ def compare(s: Network, model_a: str, model_b: str, radius: float = 0.0, radius_
     blocks, and, where both have saved planted-transient results, the paired
     comparison of signal kept."""
     require(period)
-    cube, ctx = s.cube, s.ctx
+    cube, ctx = s.cube, s.ctx_for(period)
     code = bsig.PERIODS[period]
     days = np.flatnonzero(cube.split_day == code)
     lo = max(0, days[0] - bsig.CROP_MARGIN_DAYS)

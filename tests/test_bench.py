@@ -182,9 +182,30 @@ def test_scoring_qc_flags_unexplained_jump_but_not_listed_one(toy_cube):
     r[[i, j], :, 0] += np.where(days >= pd.Timestamp("2023-05-01"), 300.0, 0.0)[None, :].astype(np.float32)
     steps = pd.DataFrame([(str(toy_cube.sta[j]), pd.Timestamp("2023-05-01"), "equipment", "Antenna", None, None, None)],
                          columns=["sta", "date", "kind", "info", "radius_km", "dist_km", "mag"])
-    keep, dropped = scoring_qc(replace(toy_cube, r=r), steps)
+    assert toy_cube.split_day[days.get_loc(pd.Timestamp("2023-05-01"))] == 2      # the jump is in the test years
+    keep, dropped = scoring_qc(replace(toy_cube, r=r), steps, through=2)
     assert not keep[i] and keep[j]
     assert dropped.iloc[0]["reason"] == "unexplained jump"
+    # the validation check reads no test day, so it cannot see the jump
+    keep_val, dropped_val = scoring_qc(replace(toy_cube, r=r), steps)
+    assert keep_val.all() and dropped_val.empty
+
+
+def test_validation_scoring_does_not_depend_on_the_test_years(toy_cube):
+    """Contract §4: the scoring QC of a period reads no day after it."""
+    from dataclasses import replace
+    rng = np.random.default_rng(1)
+    after = toy_cube.split_day > 1
+    r = toy_cube.r.copy()
+    r[:, after] = rng.normal(0, 500.0, r[:, after].shape).astype(np.float32)      # wreck every later day
+    wrecked = replace(toy_cube, r=r)
+    np.testing.assert_array_equal(scoring_qc(wrecked)[0], scoring_qc(toy_cube)[0])
+    ctx, ctx_test = ScoringContext.build(wrecked, _no_steps()), ScoringContext.build(wrecked, _no_steps(), through=2)
+    np.testing.assert_array_equal(ctx.keep_sta, ScoringContext.build(toy_cube, _no_steps()).keep_sta)
+    assert ctx.through == 1 and not ctx_test.keep_sta.any()
+    np.testing.assert_array_equal(ctx_test.keep_for(1), ctx.keep_sta)             # tuning list unchanged
+    with pytest.raises(ValueError):
+        ctx.keep_for(2)                                                           # a validation context cannot score test
 
 
 # --------------------------------------------------------------------------- #
@@ -563,5 +584,11 @@ def test_run_model_scores_validation_only_by_default(toy_cube, toy_masks):
     ctx = ScoringContext.build(toy_cube, pd.DataFrame(columns=["sta", "date", "kind", "info", "radius_km", "dist_km", "mag"]))
     scores, _ = run_model("m0", toy_cube, toy_masks, ctx, log=lambda m: None)
     assert set(scores.split) == {"validation"}
-    scores_all, _ = run_model("m0", toy_cube, toy_masks, ctx, log=lambda m: None, splits=("validation", "test"))
-    assert {"validation", "test"} <= set(scores_all.split)
+    with pytest.raises(ValueError):                    # a validation context has read no test day
+        run_model("m0", toy_cube, toy_masks, ctx, log=lambda m: None, splits=("validation", "test"))
+    ctx_test = ScoringContext.build(toy_cube, pd.DataFrame(
+        columns=["sta", "date", "kind", "info", "radius_km", "dist_km", "mag"]), through=2)
+    scores_all, _ = run_model("m0", toy_cube, toy_masks, ctx_test, log=lambda m: None, splits=("validation", "test"))
+    assert set(scores_all.split) == {"validation", "test"}
+    val = scores_all[scores_all.split == "validation"].reset_index(drop=True)
+    pd.testing.assert_frame_equal(val, scores.reset_index(drop=True))    # validation rows do not change
