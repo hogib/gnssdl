@@ -24,8 +24,8 @@ reference, the mean of all other stations.
 It is also a toolkit: one call audits a filter of your own and returns its
 report card ([Auditing your own filter](#auditing-your-own-filter)).
 
-The method and motivation are in [`paper/`](paper/), and the design of each
-model and filter is in [`docs/`](docs/).
+The benchmark contract and the design of each model and filter are in
+[`docs/`](docs/).
 
 ## Install
 
@@ -485,7 +485,7 @@ scripts/        golden.py, the before/after check for refactors
 examples/       median_filter.py: an outside filter, audited in one call
 experiments/    queue manifests (pnw_validation.toml: the validation grid)
 docs/           benchmark contract and per-model design docs
-paper/          research proposal and drafts (LaTeX; `make` builds proposal.pdf)
+paper/          the paper, a separate repository, not tracked here
 data/           downloaded data and results, not tracked
 figures/        generated plots, not tracked
 ```
@@ -501,8 +501,7 @@ repository does not redistribute. Cite NGL as they request, for example:
 
 ## License
 
-Code: MIT ([`LICENSE`](LICENSE)). Research proposal in `paper/`: CC BY 4.0
-([`paper/LICENSE`](paper/LICENSE)).
+Code: MIT ([`LICENSE`](LICENSE)).
 
 ## Author
 
