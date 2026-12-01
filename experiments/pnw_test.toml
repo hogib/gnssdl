@@ -1,0 +1,71 @@
+# THE TEST RUN on the Pacific Northwest network (contract 1.7), as one restartable queue.
+# The same grid as pnw_validation.toml, scored on the test years (2022-01-01 to 2026-10-24).
+# It is run ONCE, after the freeze. Before the freeze every command here, `plan` included,
+# is refused (no FREEZE file naming a tag, or src/ changed since the tag).
+#
+# Nothing is fitted on test days. The results folder must be the one of the last validation
+# run (data/runs at the freeze, hashed in FREEZE.json): the learned filters load their
+# checkpoints from it (`reuse = true`), and the classical fits recompute their tuning from
+# the validation days, which must reproduce the frozen configurations. Check both sides:
+#
+#   uv run python scripts/freeze_record.py --check        # before: results match FREEZE.json
+#   uv run python scripts/freeze_record.py --after        # after: same check, test results hashed
+#
+#   gnssdl queue plan   experiments/pnw_test.toml     # list the jobs; runs nothing
+#   gnssdl queue run    experiments/pnw_test.toml     # hours to days on a GPU: start it detached
+#   gnssdl queue status experiments/pnw_test.toml
+#
+# The "train" phase trains nothing here: every checkpoint exists and is loaded, and the
+# job scores the masks of the test years. A missing checkpoint would be trained on the
+# training years, which the check above rules out before the run.
+
+network = "pnw"
+period = "test"
+centres = 20                       # planted transients per grid cell
+nice = 10
+timeout_hours = 20                 # per job
+env = { OMP_NUM_THREADS = "2", MKL_NUM_THREADS = "2", PYTORCH_CUDA_ALLOC_CONF = "expandable_segments:True" }
+
+[groups]
+classical = ["m0", "m1", "m1k64", "m1k256", "m2", "d1", "fs", "m3a", "m3b", "m4a", "m4b"]
+reads_target = ["m2self", "c1", "c3"]
+light = ["m3k", "m3k256", "m5", "m5aug", "m6r16", "m6r16aug", "m6r64", "m6r64aug"]
+whole_network = ["m6", "m6aug", "m6r", "m6raug"]      # radii 0 to 100 km only
+wide = ["m6r256", "m6r256aug"]
+
+[[phase]]
+name = "classical"
+task = "fit"
+filters = ["@classical"]
+jobs = 4
+
+[[phase]]
+name = "train"
+task = "fit"
+filters = ["@light", "@whole_network", "@wide"]
+seeds = [0, 1, 2]
+per_radius = true
+reuse = true
+jobs = 3
+
+[[phase]]
+name = "reference"
+task = ["transients", "seasonal", "offsets", "episodes"]
+filters = ["@classical", "@reads_target"]
+jobs = 4
+
+[[phase]]
+name = "tables-reference"
+task = "tables"
+
+[[phase]]
+name = "learned"
+task = ["transients", "seasonal", "offsets", "episodes"]
+filters = ["@light", "@whole_network", "@wide"]
+seeds = [0, 1, 2]
+per_radius = true
+jobs = 3
+
+[[phase]]
+name = "tables"
+task = "tables"

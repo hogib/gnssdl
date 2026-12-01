@@ -287,8 +287,11 @@ the record of the held-out plan and of the data facts.
     doi:10.1038/s43247-023-01107-7 (78 SSEs 2007–2022 detected on NGL daily
     series). The catalogue file exists only in the authors' GitLab
     repository, which could not be reached on 2026-11-05 (no mirror on
-    Zenodo, figshare, GitHub or HAL). OPEN: obtain it, or close the gap
-    another way (see the open points below).
+    Zenodo, figshare, GitHub or HAL). CLOSED 2026-12-01: the catalogue was
+    not obtained and is not used. No episode is listed between 2017-08 and
+    2022-01, so the validation years themselves hold no scored episode;
+    the validation run scores the catalogued episodes of the training
+    years, which are excluded from all fitting (below and §1.7).
   - 2022–2026: no published per-event GNSS catalogue; episode windows from
     the PNSN tremor catalogue (Wech, J. Geophys. Res. 126, 2021,
     doi:10.1029/2021JB022523; export tremor_events-2010-2025.csv from the
@@ -353,8 +356,10 @@ the record of the held-out plan and of the data facts.
   days from 10 days before the start to 10 days after the end) are added to
   `exclude` when the PNW cube is built, or the 2007–2017 group is reported
   as in-sample retention for retrained filters and held-out only for the
-  transferred ones. Decision pending; the cube is rebuilt before any run
-  if exclusion is chosen.
+  transferred ones. CLOSED: exclusion was chosen and is in the cube built
+  on 2026-11-05 (`episodes.exclusion_mask`, GNSS-catalogued episodes only;
+  13.5% of the available training station-days at 251 stations). No
+  filter is fitted or trained on a catalogued episode.
 - Success criterion (revised by the author 2026-11-12; the version of
   2026-11-05, with reconstruction error as the primary measure and learned
   filters only, is in the history of this file): a filter is reported as
@@ -395,6 +400,85 @@ the record of the held-out plan and of the data facts.
 - Harness: checkpoints follow `--results` (changed 2026-11-05), so a PNW
   run with `--results data/runs_pnw` neither loads nor overwrites the
   California checkpoints in `data/runs/`.
+
+### 1.7 The test run (protocol of 2026-12-01, in force from the freeze)
+
+This section says what is run on the test years, once, after the freeze of
+§1.4. It is written before the freeze so that nothing about the test run is
+decided after a test number has been seen. Where it differs from an older
+paragraph of §1.6 ("scored once at R = 0 and 25 km", "days from 2020 pooled",
+"transfer of California weights", velocity repeatability), this section
+holds. Points 4 (no paired comparisons) and 8 (the confirmatory result)
+were proposed by the drafter and accepted by the author on 2026-12-01.
+
+1. What is frozen. The freeze commit holds `src/` (checked by
+   `gnssdl.bench.freeze`), this contract, the test manifest
+   `experiments/pnw_test.toml` and a record `FREEZE.json` written by
+   `scripts/freeze_record.py`: the SHA-256 of the cube, the masks, the NGL
+   steps file, the episode list and the tremor band, and of every tuned
+   configuration and checkpoint under the results folder of the last
+   validation run. The cube is the one built on the server on 2026-11-05
+   (472 stations, 6,872 days to 2026-10-24); it is not rebuilt and no later
+   day is added. The test period is 2022-01-01 to 2026-10-24 (1,758 days).
+   The prospective split is empty.
+2. No fitting on test days. Every filter runs with the settings and the
+   checkpoints of the validation run. The test manifest reuses every
+   checkpoint (`reuse = true`); a classical filter's tuning is recomputed
+   from the validation days by the same deterministic rule and must
+   reproduce the frozen configuration. `scripts/freeze_record.py --check`
+   compares the results folder with `FREEZE.json` before and after the run.
+3. The grid is the validation grid: the same 35 filter configurations, every
+   radius each one runs at, three training seeds of every learned filter,
+   20 centres per cell of planted transients.
+4. Measures, each as defined for validation and computed on the test days:
+   mask error on the three masks, noise removed, planted transients (kept
+   and spurious; onsets on test days, same generator seed, so the planted
+   set is fixed before the run), seasonal kept, real offsets, slow-slip
+   episodes, then the verdict and interval tables. NOT run: velocity
+   repeatability (§5.2), the event library (§5.5), Ridgecrest (§5.3).
+   Paired comparisons of retention (`bench compare`) are run only for the
+   pairs listed here before the freeze. The list is empty (author,
+   2026-12-01): none is run.
+5. Scoring QC on test reads each station's own days up to the end of the
+   test period (§4). The stations it leaves out are whatever the rule
+   gives; none is added or removed by hand. The count is reported.
+6. Slow-slip episodes on test are a different set from validation. No
+   GNSS catalogue covers 2022 onward, so the test episodes are the
+   tremor-timed ones of §1.6 (31 from 2022-03-20 to 2026-01-18, 26 reaching
+   the box; the tremor export ends on 2026-01-18, so later episodes are
+   not listed). The measure, the far reference and the three constants are
+   unchanged. The paper reports this group as tremor-timed and does not
+   pool it with the catalogued group. How many are counted under the
+   twice-the-floor rule is not known before the run.
+7. Real offsets on test: the selection rule of §5 unchanged; the number of
+   offsets is whatever the steps file gives and is reported with the result.
+8. The confirmatory result (author, 2026-12-01): the one pre-stated test of the paper's
+   claim is the verdict table at R = 0 on the test years, with the success
+   criterion of §1.6 and its constants unchanged (gain of at least 0.01
+   with an interval excluding zero, 100-km kept within 0.05, 100-km
+   spurious within 0.05), the far stack as reference, and training seed 0
+   as the headline row of each learned filter. The validation finding ("no
+   filter is better than the far stack") is CONFIRMED if no filter is
+   reported as better at R = 0, seed 0, and NOT CONFIRMED if one is; that
+   filter is then reported as better on test and not on validation. The
+   other seeds, the other radii and every other measure are reported
+   beside it as description, with no threshold: in particular the Spearman
+   rank correlation, over the 35 configurations at R = 0, between
+   validation and test values of 100-km kept and of noise removed, and
+   between 100-km kept and episodes kept on test.
+9. Reporting. Validation and test numbers are both printed, side by side
+   where a table allows, and labelled. No number is chosen between them and
+   no validation number is removed because the test disagrees.
+10. One run. The queue is run once. A job that fails for a technical
+    reason (out of memory, a restart) is run again unchanged, which the
+    queue does by itself, and the failure is in its log. If a defect in
+    `src/` is found after the freeze, fixing it lifts the freeze: the fix
+    gets a new tag, the paper says so, and any test number produced before
+    the fix is reported as such, not replaced silently.
+11. After the run: `gnssdl bench status --period test` must list every
+    filter, seed and radius of the grid as scored; the test results folder
+    is hashed into the record of the run (`scripts/freeze_record.py
+    --after`).
 
 ## 2. Model interface
 
