@@ -172,8 +172,21 @@ frozen commit. Every command that can read the test or prospective period
 (`bench signal`, `compare`, `verdict`, `intervals` with `--period`,
 `bench report --split`, `bench run --period all`, `figures --period`)
 refuses it unless the file exists, the tag exists and `src/` is unchanged
-since the tag. There is no override. The repository holds no tag at
-present: the tag of the lifted freeze was deleted on 2026-11-13.
+since the tag. There is no override. The tag of the lifted freeze was
+deleted on 2026-11-13.
+
+METHOD FREEZE of 2026-12-05, declared by the author on the Pacific
+Northwest network: tag `freeze-2026-12-05`, named in the `FREEZE` file of
+the tagged commit. Frozen with it: `src/`, this contract (the test run is
+§1.7), the test manifest `experiments/pnw_test.toml`, and what
+`FREEZE.json` records by SHA-256 (the cube and masks of 2026-11-05, the NGL
+steps file, the episode lists, 270 checkpoints, the tuned settings of six
+classical filters, and the 170 validation result files of the run of 1 to 4
+December 2026, which the paper reports). The record was written on the
+computation machine, which holds the cube the runs use. The validation
+results are final from this point; the test years (2022-01-01 to
+2026-10-24) had not been scored or examined by any filter on this network
+when the freeze was declared.
 
 - Held-out stations: 10% of stations, chosen by farthest-point sampling over
   station coordinates with seed 0, so they are spread out rather than
