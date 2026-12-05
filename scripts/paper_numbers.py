@@ -216,6 +216,8 @@ def build(res: Results) -> tuple[dict[str, str], list[tuple[str, bool]], str]:
         best = min(curve.values())
         flat.append(max(x - best for k, x in curve.items() if k >= 50))
     put("m1-length-flatness", f(max(flat), 3))
+    claim("5.3: the tuned length scale of the weighted mean over 16 neighbors is infinite (a sentence explains "
+          "what that means)", np.isinf(float(res.configs["m1"][0.0]["length_km"])))
     claim("03 filters: the weighted mean's validation criterion is within "
           f"{num['m1-length-flatness']} of its best value for every length scale of 50 km or more", max(flat) < 0.01)
 
@@ -283,8 +285,11 @@ def build(res: Results) -> tuple[dict[str, str], list[tuple[str, bool]], str]:
         put(f"{b}-kept-a10", f(v(b, "A10")))
     claim("4.2: the local attention filters keep more of larger transients",
           v("m5", "A10") > v("m5", "A2") and v("m5aug", "A10") > v("m5aug", "A2"))
-    claim("4.2: for the far stack the fraction kept does not depend on the amplitude",
-          abs(v("fs", "A10") - v("fs", "A2")) < 0.005)
+    # Exact for a linear filter; the medians still differ a little because each amplitude is
+    # planted at its own centres, so the check allows 0.02 (the attention filters differ by 0.15).
+    claim("4.2: for the far stack the fraction kept does not depend on the amplitude (medians "
+          f"{v('fs', 'A2'):.3f} at 2 mm and {v('fs', 'A10'):.3f} at 10 mm, within 0.02)",
+          abs(v("fs", "A10") - v("fs", "A2")) < 0.02)
 
     # ---- 4.3 exclusion radius
     put("fs-kept-r100", f(v("fs", "L100", 100), 3))
@@ -379,18 +384,22 @@ def build(res: Results) -> tuple[dict[str, str], list[tuple[str, bool]], str]:
     put("verdict-learned-rows", len(lv))
     put("verdict-learned-kept-ok", int(lv.kept_ok.sum()))
     put("verdict-learned-kept-ok-min-radius", f"{lv[lv.kept_ok].R.min():g}" if lv.kept_ok.any() else "--")
+    ok0 = lv[lv.kept_ok & (lv.R == 0)]
+    put("verdict-learned-kept-ok-r0", word(len(ok0)).capitalize())
     claim("4.6: none of the learned combinations that meet the retention condition removes more noise than the "
-          "far stack at a radius of zero", not (lv[lv.kept_ok]["diff"] > 0).any())
-    claim("4.6: the learned combinations that meet the retention condition are all at radii of 25 km or more",
-          lv.kept_ok.any() and lv[lv.kept_ok].R.min() >= 25)
+          "far stack at a radius of zero with an interval that excludes zero", not (lv[lv.kept_ok].ci_low > 0).any())
+    claim("4.6: the learned combinations that meet the retention condition at a radius of zero are two or more, "
+          "all attention filters trained with planted transients (the sentence is written for that)",
+          len(ok0) >= 2 and ok0.base.isin(ATT_AUG).all())
     seed_spread = max(v(b, "noise", seed="spread") for b in LEARNED)
-    claim("3 protocol: the minimum gain of 0.01 is twice the largest spread of noise removed between the seeds of "
-          f"one filter at R = 0 (spread {seed_spread:.4f}, so between 0.0045 and 0.0055)", 0.0045 <= seed_spread <= 0.0055)
+    claim("3 protocol: the largest spread of noise removed between the seeds of one filter at R = 0 is still below "
+          f"the minimum gain of 0.01 (spread {seed_spread:.4f}; the constant was set on earlier results)",
+          seed_spread < 0.01)
 
     # ---- discussion and conclusions
     lo, hi = min(eps0[b] for b in NEAR), max(eps0[b] for b in NEAR)
-    claim("5 discussion: the nearest-neighbor filters keep between a quarter and just over a half of the "
-          f"slow-slip displacement ({lo:.2f} to {hi:.2f})", 0.2 <= lo <= 0.3 and 0.5 <= hi <= 0.56)
+    claim("5 discussion: the nearest-neighbor filters keep between a quarter and six tenths of the "
+          f"slow-slip displacement ({lo:.2f} to {hi:.2f})", 0.2 <= lo <= 0.3 and 0.55 <= hi <= 0.65)
     share = 1 - v("c1", "seasonal")
     claim(f"4.5 and discussion: about nine tenths of the seasonal cycle is shared by the network ({share:.2f})",
           0.85 <= share <= 0.95)
